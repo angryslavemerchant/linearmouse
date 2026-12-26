@@ -22,7 +22,11 @@ struct PointerSettings: View {
                         }
                     }
 
-                    if !state.pointerDisableAcceleration {
+                    if state.pointerCustomCurveEnabled {
+                        if state.showsPointerHardwareDPIControl {
+                            pointerHardwareDPIControl
+                        }
+                    } else if !state.pointerDisableAcceleration {
                         HStack(alignment: .firstTextBaseline) {
                             Slider(
                                 value: $state.pointerAcceleration,
@@ -156,6 +160,8 @@ struct PointerSettings: View {
                     }
                 }
                 .modifier(SectionViewModifier())
+
+                PointerCustomCurveSection(state: state)
 
                 Section {
                     pointerRedirectsToScrollControl

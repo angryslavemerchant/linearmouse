@@ -446,6 +446,12 @@ declare namespace Scheme {
     disableAcceleration?: boolean;
 
     /**
+     * @title Custom curve
+     * @description A custom acceleration curve. While enabled, acceleration and speed will not take effect. Ignored if disableAcceleration is true.
+     */
+    customCurve?: Pointer.CustomCurve;
+
+    /**
      * @title Redirects to scroll
      * @description If the value is true, pointer movements will be redirected to scroll events.
      * @default false
@@ -460,6 +466,43 @@ declare namespace Scheme {
   };
 
   namespace Pointer {
+    /**
+     * @description A curve whose sensitivity rises steadily with speed and then levels off, like Raw Accel's Linear mode with Gain and an output cap. Assumes a 1000 Hz polling rate.
+     */
+    type CustomCurve = {
+      /**
+       * @title Enabled
+       * @default false
+       */
+      enabled?: boolean;
+
+      /**
+       * @title Overall speed
+       * @description Multiplies the whole curve.
+       * @default 1
+       * @minimum 0.05
+       * @maximum 5
+       */
+      sensitivity?: number;
+
+      /**
+       * @title Climb
+       * @description How much sensitivity rises per count/ms of speed.
+       * @default 0
+       * @minimum 0
+       * @maximum 0.5
+       */
+      acceleration?: number;
+
+      /**
+       * @title Cap
+       * @description The largest gain, before the overall speed is applied. If omitted, there is no cap.
+       * @minimum 1.1
+       * @maximum 20
+       */
+      cap?: number;
+    };
+
     /**
      * @description A mouse button, optionally with modifier keys. The primary button requires at least one modifier key.
      */

@@ -209,6 +209,8 @@ class Device {
 
     private let initialPointerResolution: Double
     private let initialUseLinearScalingMouseAcceleration: Int?
+    /// The system's curve settings, captured when a custom curve is first applied.
+    private var systemCurve: (curves: [[String: Int]], algorithm: Int)?
     lazy var logitechSettingsReconciler = LogitechDeviceSettingsReconciler(device: self)
 
     var logitechReceiverRouteSnapshot: LogitechReceiverRoute? {
@@ -725,6 +727,46 @@ extension Device {
         return device.setUseLinearScalingMouseAcceleration(value ? 1 : 0)
     }
 
+    func setCustomCurve(_ curve: Scheme.Pointer.CustomCurve) -> Bool {
+        if systemCurve == nil {
+            let algorithm = device.pointerAccelerationAlgorithm ?? Self.defaultAccelerationAlgorithm
+            // A parametric setting here is a custom curve left behind by a crash.
+            // An empty list makes macOS fall back to its own curves.
+            systemCurve = algorithm == Self.parametricAccelerationAlgorithm
+                ? ([], Self.defaultAccelerationAlgorithm)
+                : (device.accelerationCurves ?? [], algorithm)
+        }
+        os_log(
+            "Update custom curve for device: %{public}@: %{public}@",
+            log: Self.log,
+            type: .info,
+            String(describing: self),
+            String(describing: curve)
+        )
+        let resolution = device.pointerResolution ?? Self.fallbackPointerResolution
+        return device.setPointerAccelerationAlgorithm(Self.parametricAccelerationAlgorithm)
+            && device.setAccelerationCurves([curve.accelerationCurve(resolution: resolution)])
+    }
+
+    /// Does nothing unless a custom curve was applied. The caller must rewrite
+    /// the pointer acceleration afterwards.
+    @discardableResult
+    func restoreSystemCurve() -> Bool {
+        guard let systemCurve else {
+            return true
+        }
+        let curvesRestored = device.setAccelerationCurves(systemCurve.curves)
+        let algorithmRestored = device.setPointerAccelerationAlgorithm(systemCurve.algorithm)
+        guard curvesRestored, algorithmRestored else {
+            return false
+        }
+        self.systemCurve = nil
+        return true
+    }
+
+    private static let parametricAccelerationAlgorithm = 1
+    private static let defaultAccelerationAlgorithm = 2
+
     private static let pointerSpeedRange = 1.0 / 1200 ... 1.0 / 40
 
     static func pointerSpeed(fromPointerResolution pointerResolution: Double)
@@ -791,6 +833,7 @@ extension Device {
     /// Restore only software pointer properties. UI-level pointer-speed reset
     /// must not cancel hardware work that remains configured for the device.
     func restorePointerAccelerationAndPointerSpeed() {
+        restoreSystemCurve()
         restorePointerSpeed()
         restorePointerAcceleration()
         pointerSchemeState.invalidate()

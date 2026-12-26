@@ -41,6 +41,24 @@ final class PointerSchemeApplicationTests: XCTestCase {
             write("acceleration:\(value)")
         }
 
+        private var curveApplied = false
+
+        func setCustomCurve(_ curve: Scheme.Pointer.CustomCurve) -> Bool {
+            curveApplied = true
+            return write("curve:\(curve.resolvedAcceleration)")
+        }
+
+        func restoreSystemCurve() -> Bool {
+            guard curveApplied else {
+                return true
+            }
+            guard write("restoreCurve") else {
+                return false
+            }
+            curveApplied = false
+            return true
+        }
+
         func restorePointerSpeed() -> Bool {
             write("restoreSpeed")
         }
@@ -55,6 +73,57 @@ final class PointerSchemeApplicationTests: XCTestCase {
             }
             return write("restoreAcceleration")
         }
+    }
+
+    func testCustomCurveReplacesSpeedAndAccelerationUntilTurnedOff() {
+        let target = Target()
+        let application = Application()
+        var pointer = Scheme.Pointer()
+        pointer.speed = .value(0.5)
+        pointer.acceleration = .value(2)
+        pointer.customCurve = .init(enabled: true, acceleration: 0.25)
+
+        XCTAssertTrue(application.apply(pointer, to: target))
+        XCTAssertEqual(target.actions, ["linear:false", "restoreSpeed", "curve:0.25", "acceleration:0.6875"])
+
+        target.actions.removeAll()
+        pointer.speed = .value(0.6)
+        XCTAssertTrue(application.apply(pointer, to: target))
+        XCTAssertTrue(target.actions.isEmpty)
+
+        pointer.customCurve?.acceleration = 0.5
+        XCTAssertTrue(application.apply(pointer, to: target))
+        XCTAssertEqual(target.actions, ["curve:0.5", "acceleration:0.6875"])
+
+        target.actions.removeAll()
+        pointer.customCurve?.enabled = false
+        XCTAssertTrue(application.apply(pointer, to: target))
+        XCTAssertEqual(target.actions, ["restoreCurve", "speed:0.6", "acceleration:2.0"])
+    }
+
+    func testDisablingAccelerationOverridesCustomCurve() {
+        let target = Target()
+        let application = Application()
+        var pointer = Scheme.Pointer()
+        pointer.customCurve = .init(enabled: true, acceleration: 0.25)
+        XCTAssertTrue(application.apply(pointer, to: target))
+
+        target.actions.removeAll()
+        pointer.disableAcceleration = true
+        XCTAssertTrue(application.apply(pointer, to: target))
+        XCTAssertEqual(target.actions, ["linear:true", "restoreCurve", "restoreAcceleration"])
+    }
+
+    func testFailedCustomCurveIsRetried() {
+        let target = Target()
+        let application = Application()
+        var pointer = Scheme.Pointer()
+        pointer.customCurve = .init(enabled: true, acceleration: 0.25)
+        target.failingAction = "curve:0.25"
+        XCTAssertFalse(application.apply(pointer, to: target))
+        XCTAssertNil(application.state.snapshot)
+        target.failingAction = nil
+        XCTAssertTrue(application.apply(pointer, to: target))
     }
 
     func testSpeedFailureStillAppliesOrRestoresAcceleration() {

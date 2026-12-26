@@ -1468,6 +1468,11 @@
           "minimum": 0,
           "title": "Pointer acceleration"
         },
+        "customCurve": {
+          "$ref": "#/definitions/Scheme.Pointer.CustomCurve",
+          "description": "A custom acceleration curve. While enabled, acceleration and speed will not take effect. Ignored if disableAcceleration is true.",
+          "title": "Custom curve"
+        },
         "disableAcceleration": {
           "default": false,
           "description": "If the value is true, the pointer acceleration will be disabled and acceleration and speed will not take effect.",
@@ -1510,6 +1515,41 @@
           "maximum": 1,
           "minimum": 0,
           "title": "Pointer speed"
+        }
+      },
+      "type": "object"
+    },
+    "Scheme.Pointer.CustomCurve": {
+      "additionalProperties": false,
+      "description": "A curve whose sensitivity rises steadily with speed and then levels off, like Raw Accel's Linear mode with Gain and an output cap. Assumes a 1000 Hz polling rate.",
+      "properties": {
+        "acceleration": {
+          "default": 0,
+          "description": "How much sensitivity rises per count/ms of speed.",
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Climb",
+          "type": "number"
+        },
+        "cap": {
+          "description": "The largest gain, before the overall speed is applied. If omitted, there is no cap.",
+          "maximum": 20,
+          "minimum": 1.1,
+          "title": "Cap",
+          "type": "number"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "sensitivity": {
+          "default": 1,
+          "description": "Multiplies the whole curve.",
+          "maximum": 5,
+          "minimum": 0.05,
+          "title": "Overall speed",
+          "type": "number"
         }
       },
       "type": "object"

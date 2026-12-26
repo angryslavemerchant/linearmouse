@@ -175,6 +175,60 @@ extension PointerSettingsState {
         }
     }
 
+    var pointerCustomCurve: Scheme.Pointer.CustomCurve {
+        mergedScheme.pointer.customCurve ?? .init()
+    }
+
+    var pointerCustomCurveEnabled: Bool {
+        get { pointerCustomCurve.enabled == true && !pointerDisableAcceleration }
+        set {
+            var updated = scheme
+            var curve = updated.pointer.customCurve ?? .init()
+            curve.enabled = newValue
+            if newValue {
+                // Give a new curve a noticeable starting shape.
+                curve.sensitivity = pointerCustomCurve.sensitivity ?? 1
+                curve.acceleration = pointerCustomCurve.acceleration ?? 0.06
+                curve.cap = pointerCustomCurve.cap ?? 6
+                updated.pointer.disableAcceleration = false
+            }
+            updated.pointer.customCurve = curve
+            scheme = updated
+        }
+    }
+
+    var pointerCustomCurveSensitivity: Double {
+        get { pointerCustomCurve.resolvedSensitivity }
+        set { setCustomCurveValue(\.sensitivity, newValue, in: Scheme.Pointer.CustomCurve.sensitivityRange) }
+    }
+
+    var pointerCustomCurveAcceleration: Double {
+        get { pointerCustomCurve.resolvedAcceleration }
+        set { setCustomCurveValue(\.acceleration, newValue, in: Scheme.Pointer.CustomCurve.accelerationRange) }
+    }
+
+    var pointerCustomCurveCap: Double {
+        get {
+            pointerCustomCurve.resolvedCap
+                ?? Scheme.Pointer.CustomCurve.capRange.upperBound.asTruncatedDouble
+        }
+        set { setCustomCurveValue(\.cap, newValue, in: Scheme.Pointer.CustomCurve.capRange) }
+    }
+
+    private func setCustomCurveValue(
+        _ keyPath: WritableKeyPath<Scheme.Pointer.CustomCurve, Decimal?>,
+        _ value: Double,
+        in range: ClosedRange<Decimal>
+    ) {
+        let rounded = Decimal(value).rounded(4).clamped(to: range)
+        guard pointerCustomCurve[keyPath: keyPath] != rounded else {
+            return
+        }
+        var curve = scheme.pointer.customCurve ?? .init()
+        curve[keyPath: keyPath] = rounded
+        scheme.pointer.customCurve = curve
+    }
+
     var pointerRedirectsToScroll: Bool {
         mergedScheme.pointer.redirectsToScroll ?? false
     }

@@ -483,6 +483,27 @@ public extension PointerDevice {
             forKey: pointerAccelerationType ?? kIOHIDMouseAccelerationTypeKey
         )
     }
+
+    /// The acceleration curves macOS uses for this device. These properties are
+    /// private; changes take effect after the pointer acceleration is rewritten.
+    var accelerationCurves: [[String: Int]]? {
+        getDynamicProperty("HIDAccelCurves")
+    }
+
+    @discardableResult
+    func setAccelerationCurves(_ value: [[String: Int]]) -> Bool {
+        setDynamicProperty(value, forKey: "HIDAccelCurves")
+    }
+
+    /// 0 is table based, 1 is parametric (uses `accelerationCurves`), 2 is the system default.
+    var pointerAccelerationAlgorithm: Int? {
+        getDynamicProperty("HIDPointerAccelerationAlgorithm")
+    }
+
+    @discardableResult
+    func setPointerAccelerationAlgorithm(_ value: Int) -> Bool {
+        setDynamicProperty(value, forKey: "HIDPointerAccelerationAlgorithm")
+    }
 }
 
 // MARK: Observe input events

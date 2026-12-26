@@ -53,6 +53,9 @@ extension Scheme {
         var focusFollowsMouse: Bool?
 
         var disableAcceleration: Bool?
+        /// Replaces `acceleration` and `speed` while enabled. Ignored when
+        /// `disableAcceleration` is true.
+        var customCurve: CustomCurve?
         var redirectsToScroll: Bool?
         /// When set, pointer movement is redirected to scrolling only while
         /// this trigger is held. Requires `redirectsToScroll`.
@@ -80,6 +83,10 @@ extension Scheme.Pointer {
 
         if let disableAcceleration {
             pointer.disableAcceleration = disableAcceleration
+        }
+
+        if let customCurve {
+            customCurve.merge(into: &pointer.customCurve)
         }
 
         if let redirectsToScroll {
